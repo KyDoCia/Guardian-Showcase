@@ -84,3 +84,7 @@ These omissions are security boundaries, not unfinished showcase features.
 The examples are designed around explicit ownership, bounded state, fail-closed validation at the request boundary, and fail-isolated diagnostics. Tests target those properties directly instead of attempting to simulate Guardian's private detection system.
 
 This repository should be read as an architecture and engineering sample, not as an installable release of Guardian.
+
+## Reproducible runtime evidence
+
+See [runtime evidence and reproduction](docs/runtime-evidence.md) for the standalone Lune test harness, benchmark methodology and CI-generated artifacts. Runtime success must be checked against the actual completed workflow; no Studio or production results are implied.
