@@ -1,0 +1,44 @@
+name: Guardian public runtime evidence
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Lune
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/lune"
+          gh release download v0.10.4 --repo lune-org/lune --pattern '*linux*x86_64*.zip' --dir "$RUNNER_TEMP/lune"
+          unzip -o "$RUNNER_TEMP/lune/"*.zip -d "$RUNNER_TEMP/lune"
+          chmod +x "$RUNNER_TEMP/lune/lune"
+          echo "$RUNNER_TEMP/lune" >> "$GITHUB_PATH"
+      - name: Record environment
+        run: |
+          mkdir -p evidence-output
+          { lune --version; uname -a; lscpu; free -m; git rev-parse HEAD; } > evidence-output/environment.txt
+      - name: Run public source tests and benchmarks
+        run: |
+          set -o pipefail
+          lune run scripts/runtime-evidence.luau | tee evidence-output/runtime.log
+      - name: Render report and capture browser
+        run: |
+          python3 scripts/render-evidence.py
+          google-chrome --headless --no-sandbox --disable-gpu --hide-scrollbars --window-size=1920,1080 --screenshot="$PWD/evidence-output/report.png" "file://$PWD/evidence-output/report.html"
+          test -s evidence-output/report.png
+      - name: Preserve raw artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: guardian-public-evidence
+          path: evidence-output/
+          if-no-files-found: error
+          retention-days: 30
